@@ -1,12 +1,12 @@
-﻿// Enumerate the identities a browser profile holds, using any app's "Continue with Google".
+// Enumerate the identities a browser profile holds, using any app's "Continue with Google".
 // The Google account chooser lists every signed-in account â€” that is the ground truth,
 // unlike scanning apps one by one.
 //
 // Usage:
 //   node accounts.mjs <port> <signInUrl> <providerButtonText>
 //
-// Example (GitLab as the probe app):
-//   node accounts.mjs 9330 https://gitlab.com/users/sign_in Google
+// Example (any app with a Google button works as the probe):
+//   node accounts.mjs 9330 https://<app-host>/sign_in Google
 //
 // Output: JSON {"accounts":[{"index":0,"email":"..."}, ...]}
 // index is the order Google lists them, which matches mail.u/<index> for Gmail tabs.
