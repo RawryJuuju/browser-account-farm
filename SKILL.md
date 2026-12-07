@@ -70,4 +70,5 @@ Importable helpers live in `scripts/cdp.mjs`: `connect`, `pick`, `wipeOrigin`, `
 
 - `references/brave-operations.md` — launch flags, singleton behaviour, app-bound encryption facts, storage clearing, tab lifecycle.
 - `references/google-oauth.md` — the three sign-in states, chooser selectors, consent text, when to hand off.
-- `references/saas-onboarding.md` — how to find the gate, map it to API flags, and the worked case study (replicas.dev) with the exact endpoints.
+- `references/saas-onboarding.md` — product-agnostic method: read the gate error, find the state map, enumerate settable flags, satisfy them with the cheapest real object, test credential reuse, handle async readiness and shown-once secrets.
+- `references/worked-trace.md` — one concrete end-to-end trace as a shape reference. Read only if an example helps; the product names in it are illustrative, not a spec.
