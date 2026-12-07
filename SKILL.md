@@ -53,12 +53,27 @@ If a flow needs third-party authorization (a source-control provider, an agent c
 
 Report per identity: `ok + artifact`, or `blocked + the exact reason`. Never blend the two.
 
+## Display modes
+
+Pick the mode per job; the caller may ask for "headless" or "visible".
+
+| Mode | Launch | When |
+|---|---|---|
+| `headed` | normal window | the operator wants to watch or may need to take over (CAPTCHA, 2FA, password) |
+| `offscreen` | `--window-position=-32000,-32000` | unattended runs. Renders like a normal window, so fingerprints match; nothing appears on the desktop |
+| `headless` | `--headless=new` | cheapest, but sites can tell. Cloudflare answered a headless run with "Performing security verification" while the same profile in `offscreen` loaded normally |
+
+`scripts/launch.mjs --profile="Profile 2" --port=9330 --mode=offscreen --kill` handles the flags and waits for CDP.
+
+Two hard rules regardless of mode: `--profile-directory` must arrive as **one argv token** (a Node `spawn` array needs no quotes; a PowerShell command line needs them), and a visible window is required for anything a human must complete.
+
 ## Scripts
 
 Run from the skill directory. All of them reuse an existing tab; none opens `about:blank` unless the profile has no page at all.
 
 | Script | Use |
 |---|---|
+| `scripts/launch.mjs --profile=... --port=... --mode=headed\|offscreen\|headless [--kill]` | Launch the right profile in the requested display mode and wait for CDP |
 | `scripts/accounts.mjs <port> <signInUrl> <providerButtonText>` | Enumerate identities: clears only that app's session, clicks the provider button, prints `{index, email}` for every signed-in account |
 | `scripts/google-signin.mjs <port> <startUrl> <providerButtonText> <email>` | Drive one sign-in; prints `state: chooser \| consent \| password \| done` |
 | `scripts/netlog.mjs <port> <hostFragment> [seconds]` | Record the app's own XHR/fetch (method, body, status, response) so the UI flow can be replaced with direct calls |

@@ -1,5 +1,5 @@
 // Enumerate the identities a browser profile holds, using any app's "Continue with Google".
-// The Google account chooser lists every signed-in account â€” that is the ground truth,
+// The Google account chooser lists every signed-in account -- that is the ground truth,
 // unlike scanning apps one by one.
 //
 // Usage:
@@ -66,4 +66,3 @@ if (!ids.length) {
   console.log(JSON.stringify({ accounts: ids.map((email, index) => ({ index, email })) }, null, 1));
 }
 c.close();
-

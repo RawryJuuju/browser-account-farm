@@ -17,6 +17,13 @@ Start-Process brave.exe -ArgumentList '--remote-debugging-port=9330','--hide-cra
 - **Debug port policy.** Brave 158 still honours `--remote-debugging-port` with the default user-data-dir. Chrome/Chromium 136+ ignores it there. Test with `GET /json/version`; `ECONNREFUSED` means the flag was ignored or the process died on the lock.
 - **Do not rely on flags the running instance ignored.** Launch flags only apply to the process that owns the singleton.
 
+## Display modes and detectability
+
+- `--headless=new` is real Chromium, but bot protection can tell. Measured: a Cloudflare-protected site answered a headless run with "Performing security verification" (bot check) while the *same profile* in an off-screen window loaded normally and listed the same accounts.
+- `--window-position=-32000,-32000` keeps a normal window (normal GPU/WebGL/fingerprint) off-screen. Use it for unattended work where invisibility matters but detection does not.
+- Headless also removes the operator: nothing to click for a password, CAPTCHA, passkey or 2FA prompt.
+- Pass `--profile-directory` as a single argv token. With Node `spawn` (argv array) that means **no** quotes; with a PowerShell/`Start-Process` command line it needs them.
+
 ## Profiles and encryption
 
 Chromium 127+ encrypts cookie values and saved passwords with app-bound encryption (value prefix `v20`). The key lives in `Local State` (`os_crypt.app_bound_encrypted_key`) and is bound to the install path and profile path.
