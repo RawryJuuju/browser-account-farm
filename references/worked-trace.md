@@ -47,3 +47,4 @@ POST  /v1/user/api-keys {"name":"default"}               â†’ 201 {"key":"sk
 
 25 identities across 5 browser profiles â†’ 22 keys, 3 blocked on a Google password challenge, 0 blocked by the gate once the sequence was known. Steady state was ~90â€“110 s per account end-to-end, dominated by browser sign-in, not by API calls.
 
+
