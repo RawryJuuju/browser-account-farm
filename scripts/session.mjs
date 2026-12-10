@@ -66,8 +66,24 @@ try {
       if (i > 0) headers[h.slice(0, i)] = h.slice(i + 1);
     }
 
+    // A page-context fetch only works from the target's own origin; hop there first.
+    const current = String(await tab.url());
+    let absolute = url;
+    try {
+      const u = new URL(url, current);
+      absolute = u.toString();
+      if (!current.startsWith(u.origin)) {
+        await tab.goto(`${u.origin}/`, 1500);
+        // A fetch fired mid-navigation fails with "Failed to fetch"; wait for the document.
+        for (let i = 0; i < 20; i++) {
+          if ((await tab.ev("document.readyState")) === "complete") break;
+          await new Promise((r) => setTimeout(r, 500));
+        }
+      }
+    } catch {}
+
     const res = await tab.ev(`(async () => {
-      const r = await fetch(${JSON.stringify(url)}, {
+      const r = await fetch(${JSON.stringify(absolute)}, {
         method: ${JSON.stringify(method)},
         credentials: "include",
         headers: ${JSON.stringify(headers)},

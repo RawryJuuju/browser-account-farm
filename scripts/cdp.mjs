@@ -49,7 +49,10 @@ export async function pick(send, { preferUrl, browserContextId } = {}) {
   let pages = targetInfos.filter((t) => t.type === "page");
   if (browserContextId) pages = pages.filter((t) => t.browserContextId === browserContextId);
 
-  let target = preferUrl ? pages.find((p) => p.url.includes(preferUrl)) : pages[0];
+  // Skip the Google/OAuth interstitial tabs when no preference is given: a fetch or eval
+  // from accounts.google.com is blocked by CORS and looks like a broken helper.
+  const usable = pages.filter((p) => /^https?:/i.test(p.url) && !p.url.includes("accounts.google.com"));
+  let target = preferUrl ? pages.find((p) => p.url.includes(preferUrl)) : (usable[0] || pages[0]);
   let created = false;
 
   let targetId = target?.targetId;
@@ -156,5 +159,6 @@ if (isMain) {
   }
   c.close();
 }
+
 
 
