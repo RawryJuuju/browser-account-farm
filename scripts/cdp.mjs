@@ -1,4 +1,4 @@
-// Core CDP helper + CLI. Reuses an existing tab instead of opening about:blank.
+﻿// Core CDP helper + CLI. Reuses an existing tab instead of opening about:blank.
 //
 // CLI:
 //   node cdp.mjs <port> tabs
@@ -25,29 +25,41 @@ export async function connect(port) {
       m.error ? p.rej(new Error(JSON.stringify(m.error))) : p.res(m.result);
     }
   };
-  const send = (method, params = {}, sessionId) => new Promise((res, rej) => {
-    const mid = ++id; pending.set(mid, { res, rej });
+  const send = (method, params = {}, sessionId, timeoutMs = 15000) => new Promise((res, rej) => {
+    const mid = ++id;
+    const timer = setTimeout(() => {
+      pending.delete(mid);
+      rej(new Error(`CDP timeout after ${timeoutMs}ms: ${method}`));
+    }, timeoutMs);
+    pending.set(mid, {
+      res: (v) => { clearTimeout(timer); res(v); },
+      rej: (e) => { clearTimeout(timer); rej(e); },
+    });
     ws.send(JSON.stringify({ id: mid, method, params, ...(sessionId ? { sessionId } : {}) }));
   });
   return { send, ws, close: () => ws.close() };
 }
 
+// Acquire a tab to drive. Never hijacks an unrelated tab: if a page whose URL matches
+// preferUrl exists, reuse it; otherwise open a dedicated tab straight at the target URL
+// and let the caller close it. Reusing a random restored tab is how a run ends up
+// navigating the operator's own browsing session.
 export async function pick(send, { preferUrl, browserContextId } = {}) {
   const { targetInfos } = await send("Target.getTargets");
   let pages = targetInfos.filter((t) => t.type === "page");
   if (browserContextId) pages = pages.filter((t) => t.browserContextId === browserContextId);
 
-  let target = preferUrl ? pages.find((p) => p.url.includes(preferUrl)) : null;
-  const createdNew = !target && pages.length === 0;
-  if (!target) target = pages[0];
+  let target = preferUrl ? pages.find((p) => p.url.includes(preferUrl)) : pages[0];
+  let created = false;
 
   let targetId = target?.targetId;
   if (!targetId) {
-    const t = await send("Target.createTarget", {
-      url: preferUrl ? `https://${preferUrl.replace(/^https?:\/\//, "")}/` : "https://www.google.com/",
-      ...(browserContextId ? { browserContextId } : {}),
-    });
+    const url = preferUrl
+      ? (String(preferUrl).startsWith("http") ? preferUrl : `https://${preferUrl.replace(/^https?:\/\//, "")}/`)
+      : "https://www.google.com/";
+    const t = await send("Target.createTarget", { url, ...(browserContextId ? { browserContextId } : {}) });
     targetId = t.targetId;
+    created = true;
   }
 
   const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
@@ -66,7 +78,7 @@ export async function pick(send, { preferUrl, browserContextId } = {}) {
   return {
     targetId,
     sessionId,
-    createdNew,
+    created,
     ev,
     url: () => ev("location.href"),
     text: () => ev("(document.body?.innerText||'').replace(/\\n+/g,' | ').slice(0,600)"),
@@ -144,3 +156,5 @@ if (isMain) {
   }
   c.close();
 }
+
+

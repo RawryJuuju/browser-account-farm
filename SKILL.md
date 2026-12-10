@@ -73,11 +73,18 @@ Run from the skill directory. All of them reuse an existing tab; none opens `abo
 
 | Script | Use |
 |---|---|
+| `scripts/profiles.mjs [brave\|chrome\|edge]` | Profile dirs + human display names from `Local State` |
+| `scripts/scan-all.mjs --probe=<signInUrl> [--profiles=...]` | Inventory every profile in one pass: launch off-screen, enumerate, close. Per-profile timeout, skips wedged instances |
 | `scripts/launch.mjs --profile=... --port=... --mode=headed\|offscreen\|headless [--kill]` | Launch the right profile in the requested display mode and wait for CDP |
-| `scripts/accounts.mjs <port> <signInUrl> <providerButtonText>` | Enumerate identities: clears only that app's session, clicks the provider button, prints `{index, email}` for every signed-in account |
+| `scripts/accounts.mjs <port> <signInUrl> <providerButtonText>` | Enumerate identities: clears only that app's session, clicks the provider button, prints `{index, email}` |
 | `scripts/google-signin.mjs <port> <startUrl> <providerButtonText> <email>` | Drive one sign-in; prints `state: chooser \| consent \| password \| done` |
-| `scripts/netlog.mjs <port> <hostFragment> [seconds]` | Record the app's own XHR/fetch (method, body, status, response) so the UI flow can be replaced with direct calls |
-| `scripts/cdp.mjs <port> tabs\|goto\|eval\|wipe\|close` | Inspect tabs, navigate the reused tab, evaluate JS, wipe one origin's storage, close leftover scratch tabs |
+| `scripts/session.mjs <port> token\|api\|eval ...` | Authenticated calls from inside the page: `api GET /v1/me`, `--body=file.json`, `--org=<tenantId>`, `--header=K:V` |
+| `scripts/netlog.mjs <port> <hostFragment> [seconds]` | Record the app's own XHR/fetch (method, body, status, response) |
+| `scripts/cdp.mjs <port> tabs\|goto\|eval\|wipe\|close` | Inspect tabs, navigate the dedicated tab, evaluate JS, wipe one origin, close leftovers |
+
+Importable helpers: `scripts/cdp.mjs` (`connect`, `pick`, `wipeOrigin`, `wipeCookiesByDomain`) and `scripts/browser.mjs` (`findBrowser`, `launch`, `shutdown`, `killBrowsers`).
+
+Efficiency rules baked into the scripts: one dedicated tab per task (never hijack the operator's tab), 15s timeout on every CDP call, clean `Browser.close` between profiles so the next launch does not replay a restored session.
 
 Importable helpers live in `scripts/cdp.mjs`: `connect`, `pick`, `wipeOrigin`, `wipeCookiesByDomain`.
 
